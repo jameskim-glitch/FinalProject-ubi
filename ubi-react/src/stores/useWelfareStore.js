@@ -1,13 +1,12 @@
+import axios from "axios";
 import { create } from "zustand";
+import { createBenefitState } from "../hook/welfareService/benefitData.js";
 
-const useBenefitStore = create((set) => ({
-  benefitsData: null,
-  lastFetchedAt: null,
-  setBenefitsData: (data) =>
-    set({
-      benefitsData: data,
-      lastFetchedAt: new Date().toISOString(), // 마지막 로딩 시간도 저장
-    }),
-}));
+const useBenefitStore = create(
+  createBenefitState(async (url) => {
+    const { data } = await axios.get(url, { timeout: 20000 });
+    return data;
+  })
+);
 
 export default useBenefitStore;

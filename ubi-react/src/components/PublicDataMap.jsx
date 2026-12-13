@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import "ol/ol.css";
 import Map from "ol/Map";
 import View from "ol/View";
@@ -9,11 +9,12 @@ import CrimeLegend from "./CrimeLegend";
 import styles from "../styles/CrimeSafetyMap.module.css";
 
 // 🌍 배경 지도 URL 설정
+const vworldKey = import.meta.env.VITE_VWORLD_API_KEY;
+const safetyKey = import.meta.env.VITE_SAFEMAP_API_KEY;
+const tileBase = "https://api.vworld.kr/req/wmts/1.0.0/" + vworldKey;
 const baseMapUrls = {
-  satellite:
-    "https://api.vworld.kr/req/wmts/1.0.0/3E730203-99F6-3B7E-8DED-879E725F5801/Satellite/{z}/{y}/{x}.jpeg",
-  hybrid:
-    "https://api.vworld.kr/req/wmts/1.0.0/3E730203-99F6-3B7E-8DED-879E725F5801/Hybrid/{z}/{y}/{x}.png",
+  satellite: tileBase + "/Satellite/{z}/{y}/{x}.jpeg",
+  hybrid: tileBase + "/Hybrid/{z}/{y}/{x}.png",
 };
 
 // 🔍 범죄 유형 WMS 설정
@@ -42,19 +43,15 @@ const layerConfig = {
 
 const CrimeSafetyMap = ({
   showHybrid,
-  setShowHybrid,
   selectedCrime,
-  setSelectedCrime,
 }) => {
   const mapRef = useRef(null);
   const wmsLayerRef = useRef(null);
   const hybridLayerRef = useRef(null);
 
-  // const [selectedCrime, setSelectedCrime] = useState("전체");
-  // const [showHybrid, setShowHybrid] = useState(true); // ✅ 지명 토글 상태
-
   // 🗺️ 지도 초기화
   useEffect(() => {
+    if (!vworldKey || !safetyKey) return;
     const satelliteLayer = new TileLayer({
       source: new XYZ({
         url: baseMapUrls.satellite,
@@ -67,7 +64,7 @@ const CrimeSafetyMap = ({
         url: baseMapUrls.hybrid,
         crossOrigin: "anonymous",
       }),
-      visible: showHybrid,
+      visible: true,
       zIndex: 1,
     });
 
@@ -86,7 +83,7 @@ const CrimeSafetyMap = ({
 
     mapRef.current.olMap = map;
 
-    return () => map.setTarget(null);
+    return () => { map.setTarget(null); map.dispose(); wmsLayerRef.current = null; };
   }, []);
 
   // ✅ 지명 레이어 토글
@@ -107,7 +104,7 @@ const CrimeSafetyMap = ({
     const wmsSource = new TileWMS({
       url: "https://www.safemap.go.kr/openApiService/wms/getLayerData.do",
       params: {
-        apikey: "0I7Z8J01-0I7Z-0I7Z-0I7Z-0I7Z8J014L",
+        apikey: safetyKey,
         layers: config.layername,
         styles: config.styles,
         format: "image/png",
@@ -132,35 +129,11 @@ const CrimeSafetyMap = ({
     wmsLayerRef.current = newWmsLayer;
   }, [selectedCrime]);
 
+  if (!vworldKey || !safetyKey) {
+    return <p className={styles.unavailable} role="status">치안 지도를 불러오려면 브이월드와 생활안전지도 키를 설정해 주세요.</p>;
+  }
   return (
     <div className={styles.headerRow}>
-      <div className={styles.controls}>
-        {/* <label className={styles.labelToggle}>
-          <input
-            type="checkbox"
-            checked={showHybrid}
-            onChange={() => setShowHybrid((prev) => !prev)}
-            style={{ marginRight: "6px" }}
-          />
-          지명 레이어 표시
-        </label>
-
-        <div className={styles.buttonGroup}>
-          {Object.keys(layerConfig).map((crime) => (
-            <button
-              key={crime}
-              onClick={() => setSelectedCrime(crime)}
-              className={`${styles.crimeButton} ${
-                selectedCrime === crime ? styles.crimeButtonActive : ""
-              }`}
-            >
-              {crime}
-            </button>
-          ))}
-        </div> */}
-      </div>
-
-      {/* 지도 출력 영역 */}
       <div className={styles.mapContainer}>
         <div ref={mapRef} className={styles.mapCanvas} />
         <CrimeLegend visible={true} selectedType={selectedCrime} />

@@ -16,7 +16,9 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0 20%;
+  padding: 0 4%;
+  max-width: 1565px;
+  margin: auto;
   box-sizing: border-box;
 }
 
@@ -81,7 +83,7 @@
 /* --- 메뉴 및 지역 선택 --- */
 .navMenu {
   display: flex;
-  gap: 2.5rem;
+  gap: clamp(16px, 2.6vw, 40px);
   align-items: center;
 }
 
@@ -107,7 +109,7 @@
   left: 0;
   width: 100%;
   height: 2px;
-  background-color: #ffc107;
+  background-color: #285de3;
 }
 
 .locationSelector {
@@ -212,44 +214,18 @@
 .noticeCnt { background:#ff4d4f; color:#fff; border-radius:12px; padding:0 6px; font-size:12px; }
 
 
-/* --- 반응형 쿼리 --- */
-@media (max-width: 768px) {
-  .topRow,
-  .bottomRow {
-    flex-direction: column;   
-    align-items: flex-start;  
-    padding: 15px 5%;        
-    gap: 15px;               
-    height: auto;            
-  }
 
-  .headerRight {
-    flex-wrap: wrap;       
-    gap: 12px;               
-    /* width: 100%;                 
-  justify-content: flex-end; */  
-  /* 여기 주석 취소하면 오른쪽으로 감 */
-  }
-
-  .navMenu {
-    width: 100%;             
-    justify-content: space-between; 
-    flex-wrap: wrap;       
-    gap: 1rem;
-  }
-
-  .navMenu a {
-    font-size: 0.9rem;       
-  }
-  
-  /* ✅ 활성화된 메뉴 밑줄 위치 조정 */
-  .navMenu a.active::after {
-    bottom: -8px; 
-  }
-
-  .locationSelector {
-    margin-top: 0; 
-    align-self: flex-end;
-  }
+.navMenu a:hover, .navMenu a.active, .topRow h2 a { color: #285de3; }
+.loginBtn { color: #285de3; font-weight: 700; }
+.locationSelector { color: #64758b; font-size: 14px; }
+@media (max-width: 860px) {
+  .topRow, .bottomRow { padding: 0 16px; }
+  .topRow { height: 57px; }
+  .headerRight { gap: 10px; }
+  .nickname, .locationSelector { display: none; }
+  .navMenu { width: 100%; overflow-x: auto; gap: 23px; scrollbar-width: none; }
+  .navMenu a { white-space: nowrap; line-height: 46px; font-size: 14px; }
+  .navMenu a.active::after { bottom: 0; }
+  .alertDropdown, .dropdown { position: fixed; top: 54px; left: 50%; width: min(90vw, 340px); }
+  .topRow h2 a { font-size: 23px; }
 }
-

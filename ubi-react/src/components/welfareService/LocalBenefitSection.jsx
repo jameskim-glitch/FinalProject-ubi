@@ -1,235 +1,169 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import useLocalBenefitData from "../../hook/welfareService/useLocalBenefitData";
 import useAuthStore from "../../stores/useAuthStore";
 import useSelectedRegionStore from "../../hook/welfarefacility/useSelectedRegionStore";
-import WelfareSearchFilter from "./WelfareSearchFilter";
-import { applyAllFilters } from "../../utils/applyAllFilters";
+import {
+  applyAllFilters, catalogPage, catalogRegion, dateLabel, koreaToday,
+} from "../../utils/applyAllFilters";
 import LikeButton from "../welfareLike/LikeButton";
-import { useNavigate } from "react-router-dom";
-import { extractRegionFromTaddress } from "../../utils/extractRegionFromTaddress";
+import WelfareSearchFilter from "./WelfareSearchFilter";
 import styles from "../../styles/LocalBenefitSection.module.css";
-import Pagination from "../Pagination";
 
-const LocalBenefitSection = () => {
-  const { data: benefits, loading, error } = useLocalBenefitData();
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 16;
-  const navigate = useNavigate();
-
-  // ✅ 상태 가져오기
-  const {
-    token,
-    memberStandard,
-    regionCity,
-    regionDistrict,
-    tempRegionCity,
-    tempRegionDistrict,
-    taddress,
-  } = useAuthStore((state) => state);
-
-  // ✅ 최초 토큰/지역정보 세팅 이후 fetch를 실행하도록 의존성 배열에 넣기
-  useEffect(() => {
-    if (!tempRegionCity || !tempRegionDistrict) return;
-
-    // 여기에 필터링 fetch 트리거 혹은 상태 업데이트 등 넣기
-  }, [tempRegionCity, tempRegionDistrict]);
-
-  // ✅ 선택된 주소 (지도 클릭 등)
-  const selectedCity = useSelectedRegionStore((state) => state.selectedCity);
-  const selectedDistrict = useSelectedRegionStore(
-    (state) => state.selectedDistrict
-  );
-
-  // ✅ taddress 파싱 → 임시주소
-  const parsedTempRegion = useMemo(() => {
-    if (!taddress) return { city: null, district: null };
-    return extractRegionFromTaddress(taddress);
-  }, [taddress]);
-
-  useEffect(() => {}, [
-    parsedTempRegion,
-    tempRegionCity,
-    tempRegionDistrict,
-    taddress,
-  ]);
-
-  // ✅ 주소 소스 탭 상태 (기본: 'token')
-  const [addressSource, setAddressSource] = useState("token"); // "token" | "selected" | "temp"
-
-  // ✅ 실제 적용될 주소 계산
-  const region = useMemo(() => {
-    if (!token) return { city: "서울특별시", district: "종로구" };
-
-    switch (addressSource) {
-      case "selected":
-        return {
-          city: selectedCity ?? regionCity,
-          district: selectedDistrict ?? regionDistrict,
-        };
-      case "temp":
-        return {
-          city: tempRegionCity,
-          district: tempRegionDistrict,
-        };
-      case "token":
-      default:
-        return { city: regionCity, district: regionDistrict };
-    }
-  }, [
-    addressSource,
-    token,
-    regionCity,
-    regionDistrict,
-    selectedCity,
-    selectedDistrict,
-    tempRegionCity,
-    tempRegionDistrict,
-  ]);
-
-  // ✅ 필터 상태
-  const [filterOptions, setFilterOptions] = useState({
-    keyword: "",
-    serviceType: "전체",
-    category: "전체",
-    sortOrder: "latest",
-    showAll: false,
-  });
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filterOptions]);
-
-  const authState = {
-    token,
-    memberStandard,
-    regionCity: region.city,
-    regionDistrict: region.district,
-  };
-
-  // ✅ 필터 적용
-  const filteredData = Array.isArray(benefits)
-    ? applyAllFilters(benefits, filterOptions, authState)
-    : [];
-
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
-  const currentItems = filteredData.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
-  return (
-    <>
-      <section className={styles.section}>
-        <h2 className={styles.title}> 지역 복지 혜택 모음</h2>
-
-        {/* 주소 탭 */}
-        {!token ? null : (
-          <div className={styles.addressTab}>
-            <button
-              className={addressSource === "token" ? styles.selected : ""}
-              onClick={() => setAddressSource("token")}
-            >
-              내 주소
-            </button>
-            <button
-              className={addressSource === "selected" ? styles.selected : ""}
-              onClick={() => setAddressSource("selected")}
-            >
-              선택한 주소
-            </button>
-            {tempRegionCity && tempRegionDistrict && (
-              <button
-                className={addressSource === "temp" ? styles.selected : ""}
-                onClick={() => setAddressSource("temp")}
-              >
-                임시 주소
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* 필터 */}
-        <div className={styles.filterBox}>
-          <WelfareSearchFilter
-            onFilterChange={setFilterOptions}
-            fixedRegion={region}
-            disabledRegionSelect={!!token}
-          />
-        </div>
-        {loading && <p>로딩 중...</p>}
-        {error && <p>데이터를 불러오는 데 실패했습니다.</p>}
-
-        {/* 카드 리스트 */}
-        <div className={styles.grid}>
-          {currentItems.length > 0
-            ? currentItems.map((item) => (
-                <div
-                  key={item.id ?? item.title}
-                  className={styles.card}
-                  onClick={() =>
-                    navigate("/welfareService/detail", {
-                      state: { data: item },
-                    })
-                  }
-                >
-                  {/* ① 썸네일 */}
-                  {item.imageUrl && (
-                    <img
-                      src={item.imageUrl}
-                      alt=""
-                      className={styles.thumbnail}
-                    />
-                  )}
-
-                  {/* ② 내부 컨텐트 */}
-                  <div className={styles.inner}>
-                    <div className={styles.cardHeader}>
-                      <h3>{item.title}</h3>
-                      <span className={styles.category}>{item.category}</span>
-                    </div>
-
-                    <p className={styles.region}>{item.region}</p>
-                    <p className={styles.description}>
-                      {item.description?.slice(0, 80)}...
-                    </p>
-
-                    <div
-                      className={styles.footer}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <LikeButton
-                        token={token}
-                        apiServiceId={item.apiServiceId}
-                        serviceName={item.title}
-                        category={item.category}
-                        regionCity={item.regionCity}
-                        regionDistrict={item.regionDistrict}
-                        description={item.description}
-                        agency={item.agency}
-                        url={item.url}
-                        receptionStart={item.receptionStart}
-                        receptionEnd={item.receptionEnd}
-                        imageProfile={item.imageProfile}
-                        lat={item.lat}
-                        lng={item.lng}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))
-            : !loading && <p>조건에 맞는 복지 혜택이 없습니다.</p>}
-        </div>
-
-        {totalPages > 1 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
-        )}
-      </section>
-    </>
-  );
+const sourceNames = { seoul: "서울시", youth: "청년 정책", job: "시설 구인", bokjiro: "복지로" };
+const initialFilters = {
+  keyword: "", serviceType: "전체", category: "전체", sortOrder: "latest", hideClosed: false,
 };
 
-export default LocalBenefitSection;
+function BenefitCard({ item, token, today, onOpen }) {
+  const summary = item.description?.replace(/<[^>]*>|&nbsp;/g, " ").trim();
+  return (
+    <article className={styles.card}>
+      {item.imageUrl && <img className={styles.thumbnail} src={item.imageUrl} alt="" loading="lazy" />}
+      <div className={styles.inner}>
+        <div className={styles.meta}>
+          <span>{item.category}</span>
+          <span>{item.region || "지역 정보 없음"}</span>
+        </div>
+        <h3>
+          <button type="button" className={styles.open} onClick={() => onOpen(item)}>
+            {item.title}
+          </button>
+        </h3>
+        {summary && <p className={styles.description}>{summary}</p>}
+        <div className={styles.footer}>
+          <span>{dateLabel(item, today)}</span>
+          <LikeButton
+            token={token} apiServiceId={item.apiServiceId} serviceName={item.title}
+            category={item.category} regionCity={item.regionCity || item.region || "지역 정보 없음"} regionDistrict={item.regionDistrict}
+            description={item.description} agency={item.agency} url={item.url}
+            receptionStart={item.receptionStart} receptionEnd={item.receptionEnd}
+            imageProfile={item.imageProfile} lat={item.lat} lng={item.lng}
+          />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function PageLinks({ page, total, onChange }) {
+  if (total < 2) return null;
+  const start = Math.max(1, Math.min(total - 4, page - 2));
+  const numbers = Array.from({ length: Math.min(total, 5) }, (_, i) => start + i);
+  return (
+    <nav className={styles.pages} aria-label="검색 결과 페이지">
+      <button type="button" disabled={page === 1} onClick={() => onChange(page - 1)}>이전</button>
+      {numbers.map((n) => (
+        <button type="button" key={n} aria-current={page === n ? "page" : undefined}
+          aria-label={n + "페이지"} onClick={() => onChange(n)}>{n}</button>
+      ))}
+      <button type="button" disabled={page === total} onClick={() => onChange(page + 1)}>다음</button>
+    </nav>
+  );
+}
+
+export default function LocalBenefitSection() {
+  const { data, loading, error, failedSources, retry } = useLocalBenefitData();
+  const { token, memberStandard, regionCity, regionDistrict, tempRegionCity, tempRegionDistrict } = useAuthStore();
+  const { selectedCity, selectedDistrict } = useSelectedRegionStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const saved = location.state?.catalog;
+  const results = useRef(null);
+  const canMatchProfile = Boolean(token && memberStandard != null);
+  const [filters, setFilters] = useState(() => saved?.filters ?? {
+    ...initialFilters, serviceType: canMatchProfile ? "내 조건" : "전체",
+  });
+  const [requested, setRequested] = useState(saved?.page ?? 1);
+  const [choice, setChoice] = useState(saved?.choice ?? null);
+  const addresses = [
+    { key: "map", label: "지도에서 선택", city: selectedCity, district: selectedDistrict },
+    { key: "home", label: "내 주소", city: token && regionCity, district: regionDistrict },
+    { key: "temp", label: "임시 주소", city: token && tempRegionCity, district: tempRegionDistrict },
+    { key: "all", label: "전국", city: "", district: "" },
+  ].filter((entry) => entry.key === "all" || entry.city);
+  const selected = choice?.key === "manual"
+    ? choice : addresses.find((entry) => entry.key === choice?.key) ?? addresses[0];
+  const region = catalogRegion(selected.city, selected.district);
+  const serviceType = !canMatchProfile && filters.serviceType === "내 조건" ? "전체" : filters.serviceType;
+  const today = koreaToday();
+  const filtered = useMemo(() => applyAllFilters(
+    data, { ...filters, serviceType, today },
+    { token, memberStandard, regionCity: region.regionCity, regionDistrict: region.regionDistrict }
+  ), [data, filters, serviceType, today, token, memberStandard, region.regionCity, region.regionDistrict]);
+  const { items, page, total } = catalogPage(filtered, requested);
+  const partial = failedSources.length > 0;
+
+  function changeArea(next) {
+    setChoice(next);
+    setRequested(1);
+  }
+
+  function reset() {
+    setFilters(initialFilters);
+    changeArea({ key: "all" });
+  }
+
+  function openItem(item) {
+    // 검색어를 URL에 노출하지 않고 상세 화면에서 뒤로 갈 때 목록 상태를 복원한다.
+    navigate(location.pathname + location.search, {
+      replace: true, state: { ...location.state, catalog: { choice, filters, page } },
+    });
+    navigate("/welfareService/detail", { state: { data: item } });
+  }
+
+  return (
+    <section className={styles.section} aria-label="지역 복지 혜택">
+      <h1>지역 복지 혜택</h1>
+      <div className={styles.addressTab}>
+        {addresses.map(({ key, label }) => (
+          <button key={key} type="button" aria-pressed={selected.key === key}
+            onClick={() => changeArea({ key })}>{label}</button>
+        ))}
+        <span>{region.region || "모든 지역"}</span>
+      </div>
+      <WelfareSearchFilter
+        value={{ ...filters, serviceType }} region={region} canMatchProfile={canMatchProfile}
+        onChange={(patch) => { setFilters({ ...filters, ...patch }); setRequested(1); }}
+        onRegionChange={(city, district) => changeArea(city ? { key: "manual", city, district } : { key: "all" })}
+        onReset={reset}
+      />
+      {region.regionCity && (
+        <p className={styles.hint}>
+          지역 정보가 없는 청년 정책 등은 ‘전국’을 선택하면 함께 검색할 수 있습니다.
+        </p>
+      )}
+      {!loading && partial && (
+        <div className={styles.warning} role="alert">
+          <span>{error ? "복지 정보를 불러오지 못했습니다."
+            : failedSources.map((key) => sourceNames[key]).join(" · ") + " 자료를 일부 또는 전부 불러오지 못했습니다."}</span>
+          <button type="button" onClick={retry}>다시 시도</button>
+        </div>
+      )}
+      {!error && <h2 className={styles.results} ref={results} tabIndex={-1} aria-live="polite">
+        {loading ? "복지 정보를 불러오는 중입니다." : (
+          <>{partial ? "확인된 결과" : "검색 결과"} <strong>{filtered.length.toLocaleString("ko-KR")}건</strong>
+            {total > 1 && <span>{page} / {total}페이지</span>}
+          </>
+        )}
+      </h2>}
+      {!loading && !error && items.length === 0 && (
+        <div className={styles.empty}>
+          <p>{partial ? "불러온 자료 중에는 조건에 맞는 공고가 없습니다." : "조건에 맞는 공고가 없습니다."}</p>
+          <button type="button" onClick={reset}>전국의 모든 공고 보기</button>
+        </div>
+      )}
+      <div className={styles.grid} aria-busy={loading}>
+        {items.map((item) => (
+          <BenefitCard key={item.source + ":" + item.id} item={item}
+            token={token} today={today} onOpen={openItem} />
+        ))}
+      </div>
+      <PageLinks page={page} total={total} onChange={(next) => {
+        setRequested(next);
+        results.current?.focus();
+        results.current?.scrollIntoView({ block: "start" });
+      }} />
+    </section>
+  );
+}

@@ -4,7 +4,6 @@ import axios from "axios";
 import useAuthStore from "../../stores/useAuthStore";
 import LikeButton from "../../components/welfareLike/LikeButton";
 import styles from "../../styles/DetailCommon.module.css";
-import WelfareReviewSection from "./ReviewSession";
 
 // 안전하게 값 추출하는 함수
 const getValue = (node) => {
@@ -42,50 +41,31 @@ const WelfareDetailPage = () => {
   const data = stateData || fallbackData;
 
   const [detail, setDetail] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    console.log("🛠 useEffect 시작");
-    console.log("📦 data:", data);
-    console.log("🧪 rawId:", rawId);
-    console.log("🧪 parsed servId:", servId);
-    console.log("🔍 isBokjiro:", isBokjiro);
     if (!servId) {
-      console.warn("❗ servId 없음 - 요청 중단");
+      setLoading(false);
       return;
     }
-
+    const controller = new AbortController();
+    const url = isBokjiro ? "/api/welfare-curl/welfare-detail" : "/api/welfare/detail";
+    const params = isBokjiro ? { servId } : { apiServiceId: rawId };
     setLoading(true);
-
-    if (isBokjiro) {
-      // bokjiro 외부 API 호출
-      axios
-        .get(`/api/welfare-curl/welfare-detail?servId=${servId}`)
-        .then((res) => {
-          console.log("✅ 외부 API 응답:", res.data);
-          setDetail(res.data.detail || null);
-        })
-        .catch((err) => {
-          console.error("❌ 외부 API 상세 조회 실패:", err);
-        })
-        .finally(() => setLoading(false));
-    } else {
-      // DB 조회
-      axios
-        .get(`/api/welfare/detail?apiServiceId=${rawId}`)
-        .then((res) => {
-          console.log("✅ DB 응답:", res.data);
-          setDetail(res.data.detail || null);
-        })
-        .catch((err) => {
-          console.error("❌ DB 상세 조회 실패:", err);
-        })
-        .finally(() => setLoading(false));
-    }
-  }, [servId]);
+    setDetail(null);
+    axios.get(url, { params, signal: controller.signal, timeout: 15000 })
+      .then(res => {
+        const info = res.data?.detail;
+        if (!controller.signal.aborted && info?.servNm) setDetail(info);
+      })
+      .catch(() => { if (!controller.signal.aborted) setDetail(null); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [servId, rawId, isBokjiro, attempt]);
 
   if (loading) return <p>🔄 상세 정보를 불러오는 중입니다...</p>;
-  if (!detail) return <p>❌ 복지 상세 정보를 불러오지 못했습니다.</p>;
+  if (!detail) return <p role="alert">상세 공고를 불러오지 못했습니다. <button onClick={() => setAttempt(n => n+1)}>다시 시도</button></p>;
 
   return (
     <div className={styles.detailContainer}>

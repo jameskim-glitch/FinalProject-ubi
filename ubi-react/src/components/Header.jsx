@@ -334,7 +334,7 @@ const Header = () => {
             <NavLink
               to={`/facility/search?city=${encodeURIComponent(
                 selectedCity || "서울특별시"
-              )}&district=${encodeURIComponent(selectedDistrict || "종로구")}`}
+              )}&district=${encodeURIComponent(selectedCity ? (selectedDistrict || "") : "종로구")}`}
               className={({ isActive }) => (isActive ? styles.active : "")}
             >
               복지시설
@@ -360,7 +360,7 @@ const Header = () => {
           </nav>
           <div className={styles.locationSelector}>
             <span>
-              {selectedCity || "서울시"} {selectedDistrict || "종로구"} ▼
+              {selectedCity && [selectedCity, selectedDistrict].filter(Boolean).join(" ")}
             </span>
           </div>
         </div>

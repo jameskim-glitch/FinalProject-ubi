@@ -1,166 +1,54 @@
 .filterBox {
-  background-color: #fff;
-  padding: 24px;
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  font-family: "Pretendard", sans-serif;
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid var(--catalog-border);
+  background: var(--catalog-back);
 }
-
-.filterTitle {
-  font-size: 20px;
-  font-weight: 600;
-  margin-bottom: 16px;
-  color: #2e2e2e;
+.search {
+  position: relative;
+  color: var(--catalog-ink);
 }
-
-.searchWrapper {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 0;
-}
-
-.searchWrapper input {
-  flex: 1;
-  padding: 12px 12px 12px 45px;
-  border: 1px solid #ccc;
-  border-radius: 25px;
-  font-size: 14px;
-}
-
-.searchIcon {
+.search svg {
   position: absolute;
-  left: 15px;
   top: 50%;
+  left: 15px;
   transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  color: #999;
+  color: var(--catalog-muted);
   pointer-events: none;
 }
-
-.sortBtn {
-  padding: 10px 16px;
-  background-color: #ffe56d;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  color: #2e2e2e;
-  white-space: nowrap;
-}
-
-.filterTable {
-  display: flex;
-  flex-direction: column;
-  border-radius: 16px;
-  overflow: visible;
-  border: none;
-  margin-top: 16px;
-  gap: 0;
-}
-
-.filterRow {
-  display: flex;
-  align-items: center;
-  background-color: transparent;
-  border-bottom: none;
-  gap: 0;
-  margin-bottom: 0;
-}
-
-.filterLabel {
-  width: 150px;
-  height: 86px;
-  font-weight: 600;
-  color: #2e2e2e;
-  background-color: #ffe56d;
-  padding: 24px;
-  border-radius: 12px 0 0 0;
-  text-align: center;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-}
-
-.filterRow:first-of-type .filterLabel {
-  border-radius: 12px 0 0 0;
-}
-
-.filterRow:last-of-type .filterLabel {
-  border-radius: 0 0 0 12px;
-}
-
-.filterContent {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  align-items: center;
-  padding-left: 12px;
-  background-color: transparent;
-  min-height: 86px;
-  box-sizing: border-box;
-}
-
-.radioLabel {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  position: relative;
-  gap: 6px;
-}
-
-.radioLabel input[type="radio"] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid #ffe066;
-  background-color: #ffe066;
-  margin: 0;
-  position: relative;
-  cursor: pointer;
-  margin-right: 8px;
-  transition: all 0.2s ease;
-  vertical-align: middle;
-}
-
-.radioLabel input[type="radio"]::before {
-  content: "";
+.search input, .field select {
   display: block;
-  width: 12px;
-  height: 12px;
-  border: 3px solid #5e60ce;
-  background-color: #5e60ce;
-  border-radius: 50%;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) scale(0);
-  transition: transform 0.2s ease;
+  width: 100%;
+  min-width: 0;
+  background: white;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #c3d0e0;
 }
-
-.radioLabel input[type="radio"]:checked::before {
-  transform: translate(-50%, -50%) scale(1);
+.filterBox .search input { padding-left: 46px; font-size: 16px; min-height: 48px; }
+.filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.field { color: var(--catalog-muted); font-size: 14px; font-weight: 600; }
+.filterBox .field select { margin-top: 5px; color: var(--catalog-ink); font-size: 15px; font-weight: 400; min-height: 44px; }
+.filterBox .field select:disabled { background: #edf2f8; }
+.actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: 14px; }
+.actions label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.actions input { margin: 0; width: 17px; height: 17px; accent-color: var(--catalog-accent); }
+.filterBox .actions button {
+  color: var(--catalog-accent);
+  border: none;
+  background: transparent;
+  min-height: 40px;
+  font-weight: 600;
+  padding: 0;
 }
-
-.radioText {
-  font-size: 15px;
-  font-weight: 500;
-  color: #333;
+.actions button:hover { text-decoration: underline; }
+.note { margin: 8px 0 0; font-size: 14px; color: var(--catalog-muted); }
+@media (max-width: 840px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field:last-child { grid-column: 1 / -1; }
+  .filterBox { padding: 14px; }
 }
-
-.showAllToggle {
-  margin-top: 16px;
-  font-size: 14px;
-}
-
-.selectedRegionInfo {
-  margin-top: 12px;
-  font-size: 14px;
+@media (max-width: 420px) {
+  .filterBox .field select { padding-inline: 4px; font-size: 14px; }
+  .filters { gap: 10px; }
 }

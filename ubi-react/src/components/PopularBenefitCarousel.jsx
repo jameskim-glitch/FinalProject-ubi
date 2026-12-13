@@ -11,9 +11,10 @@ const PopularBenefitCarousel = () => {
   const handleClick = (benefit) => {
     const { apiServiceId } = benefit;
 
-    if (apiServiceId.startsWith("bokjiro-")) {
+    if (!apiServiceId) return;
+    if (apiServiceId.startsWith("bokjiro-") || benefit.category === "지자체복지혜택") {
       const servId = apiServiceId.replace("bokjiro-", "");
-      navigate(`/welfareDetail?servId=${servId}`);
+      navigate(`/welfareDetail?servId=${encodeURIComponent(servId)}`);
     } else if (apiServiceId.startsWith("seoul-")) {
       navigate(`/seoulDetail?apiServiceId=${apiServiceId}`, {
         state: { data: benefit },

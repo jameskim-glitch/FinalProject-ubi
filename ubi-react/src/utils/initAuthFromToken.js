@@ -4,16 +4,11 @@ import { extractRegionFromTaddress } from "./extractRegionFromTaddress";
 
 export function initAuthFromToken() {
   const token = useAuthStore.getState().token;
-  console.log("🧪 initAuthFromToken 시작. token:", token);
 
-  if (!token) {
-    console.warn("⚠️ Zustand에 토큰 없음");
-    return;
-  }
+  if (!token) return;
 
   try {
     const decoded = jwtDecode(token);
-    console.log("✅ 디코딩 성공:", decoded);
 
     const {
       memberName,
@@ -48,8 +43,6 @@ export function initAuthFromToken() {
       tempRegionDistrict,
     });
 
-    console.log("✅ useAuthStore 재설정 완료");
-    console.log("📦 decoded.taddress:", decoded.taddress);
   } catch (e) {
     console.error("❌ 토큰 디코딩 실패:", e);
   }

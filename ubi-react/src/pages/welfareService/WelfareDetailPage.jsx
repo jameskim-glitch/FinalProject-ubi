@@ -1,45 +1,37 @@
-import { useLocation, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 import BokjiroDetail from "./BokjiroDetail";
 import GenericDetail from "./GenericDetail";
 import WelfareReviewSection from "./ReviewSession";
 
-const WelfareDetailPage = () => {
-  const location = useLocation();
-  const { servId: pathServId } = useParams();
-  const [searchParams] = useSearchParams();
+export default function WelfareDetailPage() {
+  const { state } = useLocation();
+  const { servId: pathId } = useParams();
+  const [params] = useSearchParams();
+  const data = state?.data;
+  const id = String(data?.id || data?.servId || pathId || params.get("servId") || "");
+  const isBokjiro = data?.source
+    ? data.source === "bokjiro"
+    : !/^(seoul|job|youth)-/.test(id);
+  const reviewId = isBokjiro ? id.replace(/^bokjiro-/, "") : id;
 
-  const queryServId = searchParams.get("servId");
-  const stateData = location.state?.data;
+  if (!reviewId || (!isBokjiro && !data)) {
+    return <p>공고 정보가 없습니다. <Link to="/localBenefits">복지 혜택 목록으로</Link></p>;
+  }
 
-  const rawId = stateData?.id || stateData?.servId || pathServId || queryServId;
-  const finalServId = rawId?.replace(/^bokjiro-/, ""); // bokjiro- prefix 제거
-
-  // ✅ 판별 로직: bokjiro인지 여부
-  const isBokjiro =
-    stateData?.id?.startsWith("bokjiro-") ||
-    (!!rawId && !rawId.startsWith("seoul-") && !rawId.startsWith("job-"));
+  // BokjiroDetail에서 읽을 수 있도록 경로 매개변수를 쿼리로 통일한다.
+  if (!data && pathId) {
+    return <Navigate replace to={"/welfareDetail?servId=" + encodeURIComponent(reviewId)} />;
+  }
+  const generic = !isBokjiro && !data.regionCity
+    ? { ...data, regionCity: data.region || "지역 정보 없음" }
+    : data;
 
   return (
     <>
-      {isBokjiro ? (
-        <BokjiroDetail servId={finalServId} data={stateData} />
-      ) : (
-        <GenericDetail data={stateData} />
-      )}
-
-      {/* ✅ WelfareReviewSection 레이아웃을 감싸는 wrapper */}
-      <div
-        style={{
-          maxWidth: "870px",
-          margin: "40px auto 0 auto",
-          padding: "0 20px",
-          boxSizing: "border-box",
-        }}
-      >
-        <WelfareReviewSection apiServiceId={finalServId} />
+      {isBokjiro ? <BokjiroDetail /> : <GenericDetail data={generic} />}
+      <div style={{ maxWidth: "870px", margin: "40px auto 0", padding: "0 20px", boxSizing: "border-box" }}>
+        <WelfareReviewSection key={reviewId} apiServiceId={reviewId} />
       </div>
     </>
   );
-};
-
-export default WelfareDetailPage;
+}

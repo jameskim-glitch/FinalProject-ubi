@@ -1,163 +1,124 @@
-/* ===== 팔레트 ===== */
-:root {
-  --primary: #ffe56d; /* 핵심 포인트 */
-  --primary-dark: #e9ce54; /* hover 용 살짝 어둡게 */
-  --accent: #5e60ce; /* 보조(카테고리 등) */
-  --danger: #ff5252;
-  --bg: #f9fbfd;
-  --text: #2e2e2e;
-  --subtext: #6c6c6c;
-}
-
-/* 섹션 여백은 그대로 */
 .section {
-  padding: 2rem 20%;
-}
-@media (max-width: 768px) {
-  .section {
-    padding: 2rem 1rem;
-  }
+  --catalog-ink: #182944;
+  --catalog-accent: #285de3;
+  --catalog-muted: #52647d;
+  --catalog-border: #dae2ed;
+  --catalog-back: #f5f8fc;
+  color: var(--catalog-ink);
+  max-width: 1264px;
+  margin: 0 auto;
+  padding: 42px 24px 64px;
+  font-family: Pretendard, "Malgun Gothic", sans-serif;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-/* ─────────────────── 타이틀 & 탭 ─────────────────── */
-.title {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text);
-  margin: 0 0 15px 0;
+.section, .section * { box-sizing: border-box; }
+.section :is(button, input, select) { font: inherit; color: inherit; }
+.section :is(button, select):enabled { cursor: pointer; }
+.section :is(button, input, select):focus-visible {
+  outline: 3px solid var(--catalog-accent);
+  outline-offset: 3px;
 }
-
-.addressTab {
+.section h1 { margin: 0 0 16px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.04em; }
+.addressTab, .pages, .warning {
   display: flex;
-  gap: 12px;
-  margin: 0 0 30px 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.addressTab button {
-  background: var(--bg);
-  color: var(--text);
-  padding: 8px 16px;
-  border-radius: 20px;
-  border: 1.5px solid transparent;
+.addressTab { margin: 0 0 20px; }
+.section .addressTab button, .section .pages button, .warning button, .empty button {
+  padding: 8px 14px;
+  min-height: 40px;
+  border: 1px solid var(--catalog-border);
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
-  transition: 0.2s;
 }
-.addressTab button:hover {
-  background: var(--primary);
+.section .addressTab button[aria-pressed="true"], .section .pages button[aria-current] {
+  background: var(--catalog-accent);
+  color: white;
+  border-color: var(--catalog-accent);
 }
-.addressTab button.selected {
-  background: var(--primary);
-  border-color: var(--primary-dark);
-}
+.addressTab span, .hint, .results span { color: var(--catalog-muted); font-size: 14px; }
+.hint { margin: 12px 0; }
+.addressTab span { padding-left: 6px; font-weight: 600; }
+.results { margin: 30px 0 16px; font-size: 19px; scroll-margin-top: 140px; }
+.results strong { color: var(--catalog-accent); }
+.results span { margin-left: 12px; font-weight: 400; }
+.results:focus { outline: none; }
+.results:empty { display: none; }
 
-/* ─────────────────── 카드 그리드 ─────────────────── */
+.warning, .empty { padding: 20px; margin-top: 16px; border-radius: 12px; }
+.warning { background: #fff5df; color: #754600; justify-content: space-between; }
+.empty { text-align: center; background: var(--catalog-back); }
+.empty p { margin: 0 0 12px; }
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: 18px;
 }
-
-/* 카드 */
 .card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
   background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
-  transition: 0.25s;
-  display: flex;
-  flex-direction: column;
+  border: 1px solid var(--catalog-border);
+  border-radius: 14px;
 }
-.card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-}
-
-/* 썸네일 */
-.thumbnail {
-  width: 100%;
-  height: 160px;
-  object-fit: cover;
-}
-
-/* 내부 내용 컨테이너 */
+.card:hover, .card:focus-within { border-color: var(--catalog-accent); }
+.thumbnail { width: 100%; height: 146px; object-fit: cover; border-radius: 13px 13px 0 0; }
 .inner {
-  padding: 1rem;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   flex: 1;
+  gap: 12px;
 }
-
-/* 헤더(제목 + 카테고리) */
-.cardHeader {
+.meta, .footer {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--catalog-muted);
 }
-.cardHeader h3 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text);
-  flex: 1;
-  margin: 0;
-  padding-right: 0.5rem;
-  line-height: 1.3;
+.meta span:first-child { color: var(--catalog-accent); font-weight: 700; }
+.card h3 { margin: 0; font-size: 18px; line-height: 1.5; letter-spacing: -0.025em; }
+.section .open {
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  word-break: inherit;
+  overflow-wrap: anywhere;
 }
-.category {
-  background: var(--accent);
-  color: #fff;
-  padding: 3px 8px;
-  border-radius: 1rem;
-  white-space: nowrap;
-}
-
-/* 지역 / 설명 */
-.region {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--subtext);
-  margin-bottom: 0.25rem;
-}
+.open::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
 .description {
-  font-size: 0.88rem;
-  line-height: 1.45;
-  color: var(--subtext);
-  flex: 1;
+  font-size: 14px;
+  color: var(--catalog-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
 }
-
-/* 푸터 (Like 버튼 자리) */
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 0.5rem;
-}
-
-/* ─────────────────── Like 버튼 기본값을 바꾸고 싶다면 (선택) ───────────────────*/
-.likeBtn {
-  background: var(--primary);
-  color: #fff;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 9999px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.likeBtn:hover {
-  background: var(--primary-dark);
-}
-
-/* ───────── ♦ 반응형(모바일) ───────── */
-@media (max-width: 768px) {
-  .section {
-    padding: var(--gap-l) var(--gap-s);
-  }
-  .grid {
-    gap: var(--gap-s);
-  }
-  .thumbnail {
-    height: 160px;
-  }
+.footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--catalog-border); }
+.footer button { position: relative; z-index: 1; margin-left: auto; min-height: 40px; }
+.pages { justify-content: center; margin-top: 32px; }
+.section .pages button { min-width: 40px; padding: 8px; }
+.section .pages button:disabled { color: #7d8798; }
+.section :is(.pages, .addressTab, .warning, .empty) button:enabled:hover { border-color: var(--catalog-accent); }
+@media (max-width: 600px) {
+  .section { padding: 24px 16px 40px; }
+  .addressTab span { width: 100%; padding: 0; }
+  .grid { gap: 12px; }
+  .pages { gap: 4px; }
+  .section .pages button { min-width: 32px; padding: 6px; }
 }
