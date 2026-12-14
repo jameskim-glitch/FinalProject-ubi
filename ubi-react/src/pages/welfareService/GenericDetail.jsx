@@ -1,7 +1,6 @@
 import useAuthStore from "../../stores/useAuthStore";
 import LikeButton from "../../components/welfareLike/LikeButton";
 import styles from "../../styles/DetailCommon.module.css";
-import WelfareReviewSection from "./ReviewSession";
 
 const safe = (val) => val || "정보 없음";
 
@@ -14,6 +13,9 @@ const cleanText = (text) =>
 
 const GenericDetail = ({ data }) => {
   const token = useAuthStore((state) => state.token);
+  const region = data?.regionAreas?.length > 3
+    ? data.regionAreas.map(area => area.region).join(", ")
+    : data?.region || [data?.regionCity, data?.regionDistrict].filter(Boolean).join(" ");
 
   return (
     <div className={styles.detailContainer}>
@@ -45,7 +47,8 @@ const GenericDetail = ({ data }) => {
 
       <p className={styles.paragraph}>
         <span className={styles.label}>📍 지역:</span>{" "}
-        {safe(`${data?.regionCity || ""} ${data?.regionDistrict || ""}`)}
+        {safe(region)}
+        {data?.regionAreas?.length > 3 && data.regionUnknownCodes?.length > 0 && " (일부 지역 확인 필요)"}
       </p>
 
       {data?.link && (

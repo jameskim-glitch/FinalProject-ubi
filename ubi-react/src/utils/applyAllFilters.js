@@ -10,9 +10,14 @@ export function catalogRegion(city, district) {
 
 function matchesRegion(item, area) {
   if (!area.regionCity) return true;
-  const row = catalogRegion(item.regionCity, item.regionDistrict);
-  return row.regionCity === area.regionCity
-    && (!area.regionDistrict || !row.regionDistrict || row.regionDistrict === area.regionDistrict);
+  if (item.source === "youth" && item.regionScope === "nationwide") return true;
+  const regions = item.source === "youth" && Array.isArray(item.regionAreas)
+    ? item.regionAreas : [item];
+  return regions.some((entry) => {
+    const row = catalogRegion(entry.regionCity, entry.regionDistrict);
+    return row.regionCity === area.regionCity
+      && (!area.regionDistrict || !row.regionDistrict || row.regionDistrict === area.regionDistrict);
+  });
 }
 
 function categoryOf(item) {
@@ -27,8 +32,9 @@ const clean = (value) => String(value ?? "").toLowerCase().normalize("NFC")
 
 function matchesKeyword(item, words) {
   if (!words.length) return true;
-  const text = [item.title, item.description, item.region, item.category,
-    item.intrsThemaNmArray, ...targetLabels(item)].map(clean).join(" ");
+  const areas = Array.isArray(item.regionAreas) ? item.regionAreas.map(area => area.region) : [];
+  const text = [item.title, item.description, item.region, item.category, item.noticeAddress,
+    item.intrsThemaNmArray, ...areas, ...targetLabels(item)].map(clean).join(" ");
   return words.every((word) => text.includes(word));
 }
 

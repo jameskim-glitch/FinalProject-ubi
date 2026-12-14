@@ -1,4 +1,6 @@
 import { normalizeRegion } from "../../utils/regionUtils.js";
+import { loadYouthPages } from "./youthPages.js";
+import { youthRegion } from "../../utils/youthRegions.js";
 
 const text = (value) =>
   typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
@@ -53,15 +55,17 @@ const sources = {
     },
   },
   youth: {
-    url: "/api/welfare-curl/youth-policy?pageNum=1&pageSize=100",
-    rows: (body) => body?.result?.youthPolicyList,
-    parse(item, index) {
-      const id = "youth-" + (text(item.plcyNo) || index);
+    parse(item) {
+      // 정책번호가 없거나 이미 정밀도를 잃은 숫자면 즐겨찾기 ID를 임의로 만들지 않는다.
+      const number = item.plcyNo;
+      if (typeof number !== "string" && !(Number.isSafeInteger(number) && number >= 0)) return null;
+      if (!text(number) || !text(item.plcyNm)) return null;
+      const id = "youth-" + text(number);
       return {
         ...common(id, item.plcyNm, item.plcyExplnCn,
           item.rceptStartDate, item.rceptEndDate, item.pblancUrl),
-        region: text(item.pblancAdres) || "지역 정보 없음",
-        regionCity: "", regionDistrict: "", category: "청년 정책", lifeNmArray: ["청년"],
+        ...youthRegion(item),
+        source: "youth", category: "청년 정책", lifeNmArray: ["청년"],
       };
     },
   },
@@ -108,6 +112,7 @@ export function createBenefitState(request, now = Date.now) {
     let inFlight;
 
     async function fetchSource(name) {
+      if (name === "youth") return loadYouthPages(request, now, sources.youth.parse);
       const source = sources[name];
       const body = await request(source.url);
       const rows = source.rows(body);
@@ -121,7 +126,7 @@ export function createBenefitState(request, now = Date.now) {
       }
       // 정상적인 빈 목록은 캐시하지만 누락된 자료와 실패 응답은 재시도한다.
       const complete = rows.length === data.length && body?.partial !== true;
-      cache.set(name, { data, expires: complete ? now() + ttl : 0 });
+      return { data, complete };
     }
 
     function retry() {
@@ -131,20 +136,30 @@ export function createBenefitState(request, now = Date.now) {
 
       inFlight = Promise.allSettled(pending.map(fetchSource)).then((results) => {
         results.forEach((result, i) => {
-          if (result.status === "rejected") cache.delete(pending[i]);
+          const name = pending[i];
+          const previous = cache.get(name);
+          const { data, complete } = result.status === "fulfilled"
+            ? result.value : { data: [], complete: false };
+          // 시점이 다른 페이지를 섞지 않는다. 정상 0건은 이전 목록도 비운다.
+          if (!complete && previous?.data.length && (previous.complete || !data.length)) {
+            cache.set(name, { ...previous, expires: 0, stale: true });
+          } else {
+            cache.set(name, { data, complete, expires: complete ? now() + ttl : 0, stale: false });
+          }
         });
         const data = names.flatMap((name) => cache.get(name)?.data || []);
         const failedSources = names.filter((name) => !cache.get(name)?.expires);
+        const staleSources = names.filter((name) => cache.get(name)?.stale);
         const error = failedSources.length === names.length && !data.length
           ? new Error("복지 정보를 불러오지 못했습니다.")
           : null;
         inFlight = null;
-        set({ data, loading: false, failedSources, error });
+        set({ data, loading: false, failedSources, staleSources, error });
       });
       set({ loading: true, error: null });
       return inFlight;
     }
 
-    return { data: [], loading: true, failedSources: [], error: null, retry };
+    return { data: [], loading: true, failedSources: [], staleSources: [], error: null, retry };
   };
 }

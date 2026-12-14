@@ -1,4 +1,4 @@
-import { normalizeRegion } from "../utils/regionUtils";
+import { normalizeRegion } from "../utils/regionUtils.js";
 
 const rawcityDistrictMap = {
   서울특별시: [
@@ -47,6 +47,7 @@ const rawcityDistrictMap = {
     "해운대구",
   ],
   대구광역시: [
+    "군위군",
     "남구",
     "달서구",
     "달성군",
@@ -200,7 +201,6 @@ const rawcityDistrictMap = {
     "경주시",
     "고령군",
     "구미시",
-    "군위군",
     "김천시",
     "문경시",
     "봉화군",

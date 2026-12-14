@@ -63,7 +63,7 @@ function PageLinks({ page, total, onChange }) {
 }
 
 export default function LocalBenefitSection() {
-  const { data, loading, error, failedSources, retry } = useLocalBenefitData();
+  const { data, loading, error, failedSources, staleSources = [], retry } = useLocalBenefitData();
   const { token, memberStandard, regionCity, regionDistrict, tempRegionCity, tempRegionDistrict } = useAuthStore();
   const { selectedCity, selectedDistrict } = useSelectedRegionStore();
   const navigate = useNavigate();
@@ -130,13 +130,16 @@ export default function LocalBenefitSection() {
       />
       {region.regionCity && (
         <p className={styles.hint}>
-          지역 정보가 없는 청년 정책 등은 ‘전국’을 선택하면 함께 검색할 수 있습니다.
+          지역 미상 정책은 ‘전국’에서 확인할 수 있습니다. 청년 정책의 지역 분류는 시·군·구 단위 검색용이며, 세부 거주 요건은 공고를 확인하세요.
         </p>
       )}
       {!loading && partial && (
         <div className={styles.warning} role="alert">
           <span>{error ? "복지 정보를 불러오지 못했습니다."
             : failedSources.map((key) => sourceNames[key]).join(" · ") + " 자료를 일부 또는 전부 불러오지 못했습니다."}</span>
+          {staleSources.length > 0 && (
+            <span>이전 조회 자료를 표시 중인 출처는 {staleSources.map(key => sourceNames[key]).join(" · ")}입니다.</span>
+          )}
           <button type="button" onClick={retry}>다시 시도</button>
         </div>
       )}

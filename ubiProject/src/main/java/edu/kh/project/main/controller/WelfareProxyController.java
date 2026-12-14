@@ -31,6 +31,7 @@ public class WelfareProxyController {
     @Value("${YOUTH_API_KEY:}")
     private String youthApiKey;
 
+    private final ObjectMapper jsonMapper = new ObjectMapper();
     private final XmlMapper xmlMapper = new XmlMapper();
     private final WelfarePageLoader welfarePages = new WelfarePageLoader(this::readWelfarePage);
 
@@ -112,46 +113,54 @@ public class WelfareProxyController {
     public ResponseEntity<Map<String, Object>> proxyYouthPolicy(
             @RequestParam(name = "pageNum", defaultValue = "1") String pageNum,
             @RequestParam(name = "pageSize", defaultValue = "10") String pageSize
-    ) throws Exception {
-
+    ) {
+        final int page;
+        final int size;
+        try {
+            page = Integer.parseInt(pageNum);
+            size = Integer.parseInt(pageSize);
+            if (page < 1 || size < 1 || size > 100) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "잘못된 페이지 요청입니다."));
+        }
         if (youthApiKey.isBlank()) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        try {
+            return ResponseEntity.ok(YouthPolicyResponse.normalize(readYouthPage(page, size), page, size));
+        } catch (IOException | IllegalArgumentException e) {
+            // 예외 메시지에 인증키가 포함된 요청 URL이 있을 수 있다.
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("error", "청년 정책 목록을 가져오지 못했습니다."));
+        }
+    }
+
+    Map<?, ?> readYouthPage(int page, int size) throws IOException {
         String url = UriComponentsBuilder
                 .fromHttpUrl("https://www.youthcenter.go.kr/go/ythip/getPlcy")
                 .queryParam("apiKeyNm", youthApiKey)
-                .queryParam("pageNum", pageNum)
-                .queryParam("pageSize", pageSize)
+                .queryParam("pageNum", page)
+                .queryParam("pageSize", size)
+                .queryParam("pageType", 1)
                 .queryParam("rtnType", "json")
                 .build(false)
                 .toUriString();
 
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setRequestMethod("GET");
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-        conn.setRequestProperty("Accept", "*/*");
-
-        BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
-        StringBuilder response = new StringBuilder();
-        String line;
-        while ((line = in.readLine()) != null) {
-            response.append(line);
+        try {
+            conn.setConnectTimeout(3_000);
+            conn.setReadTimeout(5_000);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+            conn.setRequestProperty("Accept", "application/json");
+            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                throw new IOException("청년 정책 목록 요청 실패");
+            }
+            try (InputStream body = conn.getInputStream()) {
+                return jsonMapper.readValue(body, Map.class);
+            }
+        } finally {
+            conn.disconnect();
         }
-        in.close();
-
-        // JSON 문자열을 JsonNode로 파싱
-        ObjectMapper objectMapper = new ObjectMapper();
-        JsonNode root = objectMapper.readTree(response.toString());
-
-        // 필요한 데이터만 골라서 반환 (예: result.totalCount, result.youthPolicyList)
-        JsonNode resultNode = root.path("result");
-        int totalCount = resultNode.path("totalCount").asInt();
-        JsonNode list = resultNode.path("youthPolicyList");
-
-        Map<String, Object> resultMap = new HashMap<>();
-        resultMap.put("result", Map.of(
-            "totalCount", totalCount,
-            "youthPolicyList", objectMapper.convertValue(list, List.class)
-        ));
-        return ResponseEntity.ok(resultMap);
     }
     
     @GetMapping("/welfare-detail")
